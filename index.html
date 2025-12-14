@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Verbi Latini - Gioco e Ricerca</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6f9;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            text-align: center;
+        }
+        .dashboard button {
+            padding: 15px 30px;
+            font-size: 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .play-btn {
+            background: #2ecc71;
+            color: white;
+        }
+        .play-btn:hover {
+            background: #27ae60;
+        }
+        .ask-btn {
+            background: #3498db;
+            color: white;
+        }
+        .ask-btn:hover {
+            background: #2980b9;
+        }
+        .back-btn {
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            margin-bottom: 20px;
+            align-self: flex-start;
+        }
+        .back-btn:hover {
+            background: #7f8c8d;
+        }
+        .screen {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            flex: 1;
+        }
+        .active {
+            display: block;
+        }
+        .verb-display {
+            font-size: 24px;
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #eef2f7;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        select, button, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .button-group button {
+            flex: 1;
+        }
+        .retry-btn {
+            background: #f39c12;
+        }
+        .retry-btn:hover {
+            background: #e67e22;
+        }
+        .next-btn {
+            background: #2ecc71;
+        }
+        .next-btn:hover {
+            background: #27ae60;
+        }
+        .feedback {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 28px;
+        }
+        .correct { color: #27ae60; }
+        .incorrect { color: #e74c3c; }
+        .conjugation-table, .ask-result {
+            margin-top: 15px;
+            font-size: 16px;
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: left;
+        }
+        .conjugation-table h3, .ask-result h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        .conjugation-table p, .ask-result p {
+            margin: 4px 0;
+        }
+        .stats {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 16px;
+            color: #555;
+        }
+        .hidden {
+            display: none;
+        }
+        .ask-input-container {
+            margin: 20px 0;
+        }
+        .ask-input-container input {
+            text-transform: lowercase;
+        }
+        .ask-input-container button {
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        .ask-input-container button:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <!-- Dashboard iniziale -->
+    <div id="dashboard" class="screen active">
+        <h1>Verbi Latini</h1>
+        <div class="dashboard">
+            <button class="play-btn" id="playBtn">🎮 Gioca</button>
+            <button class="ask-btn" id="askBtn">🔍 Chiedi</button>
+        </div>
+    </div>
+
+    <!-- Schermata Gioco -->
+    <div id="gameScreen" class="screen">
+        <button class="back-btn" id="backToDashboard1">← Torna alla Dashboard</button>
+        <h1>Gioco Verbi Latini</h1>
+        <div class="verb-display" id="verbDisplay">Caricamento...</div>
+        <div class="controls">
+            <select id="conjugation">
+                <option value="">Coniugazione</option>
+                <option value="I">I (amo)</option>
+                <option value="II">II (moneo)</option>
+                <option value="III">III (mitto)</option>
+                <option value="IV">IV (audio)</option>
+                <option value="mista">Mista (capio)</option>
+            </select>
+
+            <select id="tense">
+                <option value="">Tempo</option>
+            </select>
+
+            <select id="voice">
+                <option value="">Voce</option>
+            </select>
+
+            <select id="person">
+                <option value="">Persona</option>
+            </select>
+        </div>
+
+        <button id="submitBtn">Verifica</button>
+        <div class="button-group hidden" id="afterSubmitGroup">
+            <button id="retryBtn" class="retry-btn">Riprova</button>
+            <button id="nextBtn" class="next-btn">Vai avanti</button>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+        <div class="conjugation-table hidden" id="conjugationTable"></div>
+        <div class="stats" id="stats">Corrette: 0 | Totali: 0</div>
+    </div>
+
+    <!-- Schermata Chiedi -->
+    <div id="askScreen" class="screen">
+        <button class="back-btn" id="backToDashboard2">← Torna alla Dashboard</button>
+        <h1>Cerca una forma verbale latina</h1>
+        <div class="ask-input-container">
+            <input type="text" id="verbInput" placeholder="Inserisci una forma verbale (es. amat, amatus sum, audivi...)" />
+            <button id="searchBtn">Cerca</button>
+        </div>
+        <div class="ask-result hidden" id="askResult"></div>
+    </div>
+
+    <script>
+        // Dati verbali completi — solo verbi modello
+        const verbsData = {
+            "I": {
+                "presente": {
+                    "attivo": ["amo", "amas", "amat", "amamus", "amatis", "amant"],
+                    "passivo": ["amor", "amaris", "amatur", "amamur", "amamini", "amantur"]
+                },
+                "imperfetto": {
+                    "attivo": ["amabam", "amabas", "amabat", "amabamus", "amabatis", "amabant"],
+                    "passivo": ["amabar", "amabaris", "amabatur", "amabamur", "amabamini", "amabantur"]
+                },
+                "futuro": {
+                    "attivo": ["amabo", "amabis", "amabit", "amabimus", "amabitis", "amabunt"],
+                    "passivo": ["amabor", "amaberis", "amabitur", "amabimur", "amabimini", "amabuntur"]
+                },
+                "perfetto": {
+                    "attivo": ["amavi", "amavisti", "amavit", "amavimus", "amavistis", "amaverunt"],
+                    "passivo": ["amatus sum", "amatus es", "amatus est", "amati sumus", "amati estis", "amati sunt"]
+                },
+                "piuccheperfetto": {
+                    "attivo": ["amaveram", "amaveras", "amaverat", "amaveramus", "amaveratis", "amaverant"],
+                    "passivo": ["amatus eram", "amatus eras", "amatus erat", "amati eramus", "amati eratis", "amati erant"]
+                },
+                "futuro_anteriore": {
+                    "attivo": ["amavero", "amaveris", "amaverit", "amaverimus", "amaveritis", "amaverint"],
+                    "passivo": ["amatus ero", "amatus eris", "amatus erit", "amati erimus", "amati eritis", "amati erunt"]
+                }
+            },
+            "II": {
+                "presente": {
+                    "attivo": ["moneo", "mones", "monet", "monemus", "monetis", "monent"],
+                    "passivo": ["moneor", "moneris", "monetur", "monemur", "monemini", "monentur"]
+                },
+                "imperfetto": {
+                    "attivo": ["monebam", "monebas", "monebat", "monebamus", "monebatis", "monebant"],
+                    "passivo": ["monebar", "monebaris", "monebatur", "monebamur", "monebamini", "monebantur"]
+                },
+                "futuro": {
+                    "attivo": ["monebo", "monebis", "monebit", "monebimus", "monebitis", "monebunt"],
+                    "passivo": ["monebor", "moneberis", "monebitur", "monebimur", "monebimini", "monebuntur"]
+                },
+                "perfetto": {
+                    "attivo": ["monui", "monuisti", "monuit", "monuimus", "monuistis", "monuerunt"],
+                    "passivo": ["monitus sum", "monitus es", "monitus est", "moniti sumus", "moniti estis", "moniti sunt"]
+                },
+                "piuccheperfetto": {
+                    "attivo": ["monueram", "monueras", "monuerat", "monueramus", "monueratis", "monuerant"],
+                    "passivo": ["monitus eram", "monitus eras", "monitus erat", "moniti eramus", "moniti eratis", "moniti erant"]
+                },
+                "futuro_anteriore": {
+                    "attivo": ["monuero", "monueris", "monuerit", "monuerimus", "monueritis", "monuerint"],
+                    "passivo": ["monitus ero", "monitus eris", "monitus erit", "moniti erimus", "moniti eritis", "moniti erunt"]
+                }
+            },
+            "III": {
+                "presente": {
+                    "attivo": ["mitto", "mittis", "mittit", "mittimus", "mittitis", "mittunt"],
+                    "passivo": ["mittor", "mitteris", "mittitur", "mittimur", "mittimini", "mittuntur"]
+                },
+                "imperfetto": {
+                    "attivo": ["mittebam", "mittebas", "mittebat", "mittebamus", "mittebatis", "mittebant"],
+                    "passivo": ["mittebar", "mittebaris", "mittebatur", "mittebamur", "mittebamini", "mittebantur"]
+                },
+                "futuro": {
+                    "attivo": ["mittam", "mittes", "mittet", "mittemus", "mittetis", "mittent"],
+                    "passivo": ["mittar", "mitteris", "mittetur", "mittemur", "mittemini", "mittentur"]
+                },
+                "perfetto": {
+                    "attivo": ["misi", "misisti", "misit", "misimus", "misistis", "miserunt"],
+                    "passivo": ["missus sum", "missus es", "missus est", "missi sumus", "missi estis", "missi sunt"]
+                },
+                "piuccheperfetto": {
+                    "attivo": ["miseram", "miseras", "miserat", "miseramus", "miseratis", "miserant"],
+                    "passivo": ["missus eram", "missus eras", "missus erat", "missi eramus", "missi eratis", "missi erant"]
+                },
+                "futuro_anteriore": {
+                    "attivo": ["misero", "miseris", "miserit", "miserimus", "miseritis", "miserint"],
+                    "passivo": ["missus ero", "missus eris", "missus erit", "missi erimus", "missi eritis", "missi erunt"]
+                }
+            },
+            "IV": {
+                "presente": {
+                    "attivo": ["audio", "audis", "audit", "audimus", "auditis", "audiunt"],
+                    "passivo": ["audior", "audiris", "auditur", "audimur", "audimini", "audiuntur"]
+                },
+                "imperfetto": {
+                    "attivo": ["audiebam", "audiebas", "audiebat", "audiebamus", "audiebatis", "audiebant"],
+                    "passivo": ["audiebar", "audiebaris", "audiebatur", "audiebamur", "audiebamini", "audiebantur"]
+                },
+                "futuro": {
+                    "attivo": ["audiam", "audies", "audiet", "audiemus", "audietis", "audient"],
+                    "passivo": ["audiar", "audieris", "audietur", "audiemur", "audiemini", "audientur"]
+                },
+                "perfetto": {
+                    "attivo": ["audivi", "audivisti", "audivit", "audivimus", "audivistis", "audiverunt"],
+                    "passivo": ["auditus sum", "auditus es", "auditus est", "auditi sumus", "auditi estis", "auditi sunt"]
+                },
+                "piuccheperfetto": {
+                    "attivo": ["audiveram", "audiveras", "audiverat", "audiveramus", "audiveratis", "audiverant"],
+                    "passivo": ["auditus eram", "auditus eras", "auditus erat", "auditi eramus", "auditi eratis", "auditi erant"]
+                },
+                "futuro_anteriore": {
+                    "attivo": ["audivero", "audiveris", "audiverit", "audiverimus", "audiveritis", "audiverint"],
+                    "passivo": ["auditus ero", "auditus eris", "auditus erit", "auditi erimus", "auditi eritis", "auditi erunt"]
+                }
+            },
+            "mista": {
+                "presente": {
+                    "attivo": ["capio", "capis", "capit", "capimus", "capitis", "capiunt"],
+                    "passivo": ["capior", "caperis", "capitur", "capimur", "capimini", "capiuntur"]
+                },
+                "imperfetto": {
+                    "attivo": ["capiebam", "capiebas", "capiebat", "capiebamus", "capiebatis", "capiebant"],
+                    "passivo": ["capiebar", "capiebaris", "capiebatur", "capiebamur", "capiebamini", "capiebantur"]
+                },
+                "futuro": {
+                    "attivo": ["capiam", "capies", "capiet", "capiemus", "capietis", "capient"],
+                    "passivo": ["capiar", "capieris", "capietur", "capiemur", "capiemini", "capientur"]
+                },
+                "perfetto": {
+                    "attivo": ["cepi", "cepisti", "cepit", "cepimus", "cepistis", "ceperunt"],
+                    "passivo": ["captus sum", "captus es", "captus est", "capti sumus", "capti estis", "capti sunt"]
+                },
+                "piuccheperfetto": {
+                    "attivo": ["ceperam", "ceperas", "ceperat", "ceperamus", "ceperatis", "ceperant"],
+                    "passivo": ["captus eram", "captus eras", "captus erat", "capti eramus", "capti eratis", "capti erant"]
+                },
+                "futuro_anteriore": {
+                    "attivo": ["cepero", "ceperis", "ceperit", "ceperimus", "ceperitis", "ceperint"],
+                    "passivo": ["captus ero", "captus eris", "captus erit", "capti erimus", "capti eritis", "capti erunt"]
+                }
+            }
+        };
+
+        const personMap = {
+            "1s": 0,
+            "2s": 1,
+            "3s": 2,
+            "1p": 3,
+            "2p": 4,
+            "3p": 5
+        };
+
+        const exampleVerbs = {
+            "I": "amo",
+            "II": "moneo",
+            "III": "mitto",
+            "IV": "audio",
+            "mista": "capio"
+        };
+
+        let currentConjugation = "";
+        let currentTense = "";
+        let currentVoice = "";
+        let currentPerson = "";
+        let currentAnswer = "";
+        let correctCount = 0;
+        let totalCount = 0;
+        let hasAnswered = false;
+
+        const dashboard = document.getElementById("dashboard");
+        const gameScreen = document.getElementById("gameScreen");
+        const askScreen = document.getElementById("askScreen");
+        const playBtn = document.getElementById("playBtn");
+        const askBtn = document.getElementById("askBtn");
+        const backToDashboard1 = document.getElementById("backToDashboard1");
+        const backToDashboard2 = document.getElementById("backToDashboard2");
+
+        playBtn.addEventListener("click", () => {
+            dashboard.classList.remove("active");
+            gameScreen.classList.add("active");
+            startNewGameRound();
+        });
+
+        askBtn.addEventListener("click", () => {
+            dashboard.classList.remove("active");
+            askScreen.classList.add("active");
+            document.getElementById("verbInput").value = "";
+            document.getElementById("askResult").classList.add("hidden");
+        });
+
+        backToDashboard1.addEventListener("click", () => {
+            gameScreen.classList.remove("active");
+            dashboard.classList.add("active");
+        });
+
+        backToDashboard2.addEventListener("click", () => {
+            askScreen.classList.remove("active");
+            dashboard.classList.add("active");
+        });
+
+        const verbDisplay = document.getElementById("verbDisplay");
+        const feedback = document.getElementById("feedback");
+        const conjugationTable = document.getElementById("conjugationTable");
+        const stats = document.getElementById("stats");
+        const conjugationSelect = document.getElementById("conjugation");
+        const tenseSelect = document.getElementById("tense");
+        const voiceSelect = document.getElementById("voice");
+        const personSelect = document.getElementById("person");
+        const submitBtn = document.getElementById("submitBtn");
+        const afterSubmitGroup = document.getElementById("afterSubmitGroup");
+        const retryBtn = document.getElementById("retryBtn");
+        const nextBtn = document.getElementById("nextBtn");
+
+        function updateTenses() {
+            const selectedConj = conjugationSelect.value;
+            tenseSelect.innerHTML = '<option value="">Tempo</option>';
+            voiceSelect.innerHTML = '<option value="">Voce</option>';
+            personSelect.innerHTML = '<option value="">Persona</option>';
+            voiceSelect.disabled = true;
+            personSelect.disabled = true;
+
+            if (selectedConj && verbsData[selectedConj]) {
+                Object.keys(verbsData[selectedConj]).forEach(tense => {
+                    const opt = document.createElement("option");
+                    opt.value = tense;
+                    opt.textContent = tense.charAt(0).toUpperCase() + tense.slice(1).replace(/_/g, ' ');
+                    tenseSelect.appendChild(opt);
+                });
+                tenseSelect.disabled = false;
+            } else {
+                tenseSelect.disabled = true;
+            }
+        }
+
+        function updateVoices() {
+            const selectedConj = conjugationSelect.value;
+            const selectedTense = tenseSelect.value;
+            voiceSelect.innerHTML = '<option value="">Voce</option>';
+            personSelect.innerHTML = '<option value="">Persona</option>';
+            personSelect.disabled = true;
+
+            if (selectedConj && selectedTense && verbsData[selectedConj]?.[selectedTense]) {
+                Object.keys(verbsData[selectedConj][selectedTense]).forEach(voice => {
+                    const opt = document.createElement("option");
+                    opt.value = voice;
+                    opt.textContent = voice.charAt(0).toUpperCase() + voice.slice(1);
+                    voiceSelect.appendChild(opt);
+                });
+                voiceSelect.disabled = false;
+            } else {
+                voiceSelect.disabled = true;
+            }
+        }
+
+        function updatePersons() {
+            const selectedConj = conjugationSelect.value;
+            const selectedTense = tenseSelect.value;
+            const selectedVoice = voiceSelect.value;
+            personSelect.innerHTML = '<option value="">Persona</option>';
+
+            if (selectedConj && selectedTense && selectedVoice && verbsData[selectedConj]?.[selectedTense]?.[selectedVoice]) {
+                const options = [
+                    { value: "1s", label: "1ª sing." },
+                    { value: "2s", label: "2ª sing." },
+                    { value: "3s", label: "3ª sing." },
+                    { value: "1p", label: "1ª plur." },
+                    { value: "2p", label: "2ª plur." },
+                    { value: "3p", label: "3ª plur." }
+                ];
+                options.forEach(optData => {
+                    const opt = document.createElement("option");
+                    opt.value = optData.value;
+                    opt.textContent = optData.label;
+                    personSelect.appendChild(opt);
+                });
+                personSelect.disabled = false;
+            } else {
+                personSelect.disabled = true;
+            }
+        }
+
+        conjugationSelect.addEventListener("change", updateTenses);
+        tenseSelect.addEventListener("change", updateVoices);
+        voiceSelect.addEventListener("change", updatePersons);
+
+        function startNewGameRound() {
+            const conjugations = Object.keys(verbsData);
+            currentConjugation = conjugations[Math.floor(Math.random() * conjugations.length)];
+            const tenses = Object.keys(verbsData[currentConjugation]);
+            currentTense = tenses[Math.floor(Math.random() * tenses.length)];
+            const voices = Object.keys(verbsData[currentConjugation][currentTense]);
+            currentVoice = voices[Math.floor(Math.random() * voices.length)];
+            const persons = Object.keys(personMap);
+            currentPerson = persons[Math.floor(Math.random() * persons.length)];
+
+            const index = personMap[currentPerson];
+            currentAnswer = verbsData[currentConjugation][currentTense][currentVoice][index];
+            verbDisplay.textContent = currentAnswer;
+            resetSelections(true);
+            updateStats();
+        }
+
+        function resetSelections(clearAll = true) {
+            if (clearAll) {
+                conjugationSelect.value = "";
+                tenseSelect.innerHTML = '<option value="">Tempo</option>';
+                voiceSelect.innerHTML = '<option value="">Voce</option>';
+                personSelect.innerHTML = '<option value="">Persona</option>';
+                tenseSelect.disabled = false;
+                voiceSelect.disabled = true;
+                personSelect.disabled = true;
+            } else {
+                conjugationSelect.value = "";
+                tenseSelect.innerHTML = '<option value="">Tempo</option>';
+                voiceSelect.innerHTML = '<option value="">Voce</option>';
+                personSelect.innerHTML = '<option value="">Persona</option>';
+                tenseSelect.disabled = false;
+                voiceSelect.disabled = true;
+                personSelect.disabled = true;
+            }
+            feedback.textContent = "";
+            feedback.className = "feedback";
+            conjugationTable.classList.add("hidden");
+            submitBtn.classList.remove("hidden");
+            afterSubmitGroup.classList.add("hidden");
+            hasAnswered = false;
+        }
+
+        function updateStats() {
+            stats.textContent = `Corrette: ${correctCount} | Totali: ${totalCount}`;
+        }
+
+        function showFullConjugation() {
+            const forms = verbsData[currentConjugation][currentTense][currentVoice];
+            const labels = ["1ª sing.", "2ª sing.", "3ª sing.", "1ª plur.", "2ª plur.", "3ª plur."];
+            let html = `<h3>Coniugazione completa – ${currentTense.replace(/_/g, ' ')} ${currentVoice} (${exampleVerbs[currentConjugation]})</h3>`;
+            html += forms.map((form, i) => `<p><strong>${labels[i]}:</strong> ${form}</p>`).join("");
+            conjugationTable.innerHTML = html;
+            conjugationTable.classList.remove("hidden");
+        }
+
+        submitBtn.addEventListener("click", () => {
+            const selectedConjugation = conjugationSelect.value;
+            const selectedTense = tenseSelect.value;
+            const selectedVoice = voiceSelect.value;
+            const selectedPerson = personSelect.value;
+
+            if (!selectedConjugation || !selectedTense || !selectedVoice || !selectedPerson) {
+                feedback.textContent = "Seleziona tutte le opzioni!";
+                feedback.className = "feedback incorrect";
+                return;
+            }
+
+            totalCount++;
+            hasAnswered = true;
+
+            if (
+                selectedConjugation === currentConjugation &&
+                selectedTense === currentTense &&
+                selectedVoice === currentVoice &&
+                selectedPerson === currentPerson
+            ) {
+                feedback.textContent = "✅ Corretto!";
+                feedback.className = "feedback correct";
+                correctCount++;
+            } else {
+                feedback.textContent = `❌ Sbagliato! Era: ${exampleVerbs[currentConjugation]} - ${currentTense.replace(/_/g, ' ')} ${currentVoice} ${currentPerson}`;
+                feedback.className = "feedback incorrect";
+            }
+
+            showFullConjugation();
+            submitBtn.classList.add("hidden");
+            afterSubmitGroup.classList.remove("hidden");
+            updateStats();
+        });
+
+        retryBtn.addEventListener("click", () => {
+            totalCount--;
+            resetSelections(false);
+            updateStats();
+        });
+
+        nextBtn.addEventListener("click", () => {
+            startNewGameRound();
+        });
+
+        const verbInput = document.getElementById("verbInput");
+        const searchBtn = document.getElementById("searchBtn");
+        const askResult = document.getElementById("askResult");
+
+        function normalizeInput(input) {
+            return input.trim().toLowerCase();
+        }
+
+        function searchVerb(form) {
+            const results = [];
+            for (const conj in verbsData) {
+                for (const tense in verbsData[conj]) {
+                    for (const voice in verbsData[conj][tense]) {
+                        const forms = verbsData[conj][tense][voice];
+                        for (let i = 0; i < forms.length; i++) {
+                            if (normalizeInput(forms[i]) === normalizeInput(form)) {
+                                const personLabels = ["1ª sing.", "2ª sing.", "3ª sing.", "1ª plur.", "2ª plur.", "3ª plur."];
+                                results.push({
+                                    coniugazione: conj,
+                                    tempo: tense,
+                                    voce: voice,
+                                    persona: personLabels[i],
+                                    verbo: exampleVerbs[conj]
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            return results;
+        }
+
+        searchBtn.addEventListener("click", performSearch);
+        verbInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") performSearch();
+        });
+
+        function performSearch() {
+            const input = verbInput.value.trim();
+            if (!input) return;
+
+            const results = searchVerb(input);
+            const resultDiv = document.getElementById("askResult");
+
+            if (results.length === 0) {
+                resultDiv.innerHTML = `
+                    <p>Nessuna forma verbale trovata per "<strong>${input}</strong>".</p>
+                    <p style="font-size:14px; color:#666;">
+                        Il sistema riconosce solo le forme dei verbi modello:<br>
+                        <strong>amo</strong> (I), <strong>moneo</strong> (II), 
+                        <strong>mitto</strong> (III), <strong>audio</strong> (IV), 
+                        <strong>capio</strong> (mista).
+                    </p>
+                `;
+            } else {
+                let html = `<h3>Risultati per: <em>${input}</em></h3>`;
+                results.forEach(res => {
+                    html += `<p><strong>Coniugazione:</strong> ${res.coniugazione} (${res.verbo})<br>
+                             <strong>Tempo:</strong> ${res.tempo.replace(/_/g, ' ')}<br>
+                             <strong>Voce:</strong> ${res.voce}<br>
+                             <strong>Persona:</strong> ${res.persona}</p>`;
+                    
+                    const fullForms = verbsData[res.coniugazione][res.tempo][res.voce];
+                    const labels = ["1ª sing.", "2ª sing.", "3ª sing.", "1ª plur.", "2ª plur.", "3ª plur."];
+                    html += `<h4>Coniugazione completa:</h4>`;
+                    fullForms.forEach((f, idx) => {
+                        html += `<p><strong>${labels[idx]}:</strong> ${f}</p>`;
+                    });
+                    html += `<hr>`;
+                });
+                resultDiv.innerHTML = html;
+            }
+            resultDiv.classList.remove("hidden");
+        }
+
+        updateStats();
+    </script>
+</body>
+</html>
+
